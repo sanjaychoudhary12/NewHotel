@@ -17,13 +17,17 @@ public class AuthService {
     private final UserRepository userRepository;
     private final JwtUtil jwtUtil;
     private final PasswordEncoder passwordEncoder;
+    // Add EmailService dependency
+    private final EmailService emailService;
 
     public AuthService(UserRepository userRepository,
                        JwtUtil jwtUtil,
-                       PasswordEncoder passwordEncoder) {
+                       PasswordEncoder passwordEncoder,
+                       EmailService emailService) {
         this.userRepository = userRepository;
         this.jwtUtil = jwtUtil;
         this.passwordEncoder = passwordEncoder;
+        this.emailService = emailService;
     }
 
     public AuthResponse register(String name, String email,
@@ -39,6 +43,9 @@ public class AuthService {
                 passwordEncoder.encode(password));
         userRepository.save(user);
         log.info("User registered username={}", username);
+
+        // ✅ send welcome email
+        emailService.sendWelcomeEmail(email, name);
 
         String token = jwtUtil.generateToken(username, user.getRole().name());
         return new AuthResponse(token, username, user.getRole().name());

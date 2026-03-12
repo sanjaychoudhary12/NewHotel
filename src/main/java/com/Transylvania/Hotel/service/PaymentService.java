@@ -21,11 +21,14 @@ public class PaymentService {
 
     private final PaymentRepository paymentRepository;
     private final BookingRepository bookingRepository;
+    private final EmailService emailService;
 
     public PaymentService(PaymentRepository paymentRepository,
-                          BookingRepository bookingRepository) {
+                          BookingRepository bookingRepository,
+                          EmailService emailService) {
         this.paymentRepository = paymentRepository;
         this.bookingRepository = bookingRepository;
+        this.emailService = emailService;
     }
 
     public Payment initiatePayment(String bookingId, PaymentMethod method) {
@@ -71,6 +74,16 @@ public class PaymentService {
         booking.setStatus(BookingStatus.COMPLETED);
         bookingRepository.save(booking);
 
+        // In processPayment() — add after saving:
+        emailService.sendPaymentSuccess(
+                payment.getBooking().getUser().getEmail(),
+                payment.getBooking().getUser().getName(),
+                payment.getId(),
+                payment.getAmount(),
+                payment.getMethod().name()
+        );
+
+
         log.info("Payment successful paymentId={}, amount={}", paymentId, payment.getAmount());
         return paymentRepository.save(payment);
     }
@@ -92,6 +105,14 @@ public class PaymentService {
         booking.setStatus(BookingStatus.CANCELLED);
         booking.getRoom().setStatus(RoomStatus.AVAILABLE);
         bookingRepository.save(booking);
+
+        // In refundPayment() — add after saving:
+        emailService.sendPaymentRefund(
+                payment.getBooking().getUser().getEmail(),
+                payment.getBooking().getUser().getName(),
+                payment.getId(),
+                payment.getAmount()
+        );
 
         log.info("Payment refunded paymentId={}", paymentId);
         return paymentRepository.save(payment);
